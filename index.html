@@ -1,0 +1,251 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=360, initial-scale=1">
+  <title>Café POS</title>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Lobster">
+  <link rel="stylesheet" href="main.css">
+  <link rel="icon" href="data:,">
+  <!-- Theme uses existing main.css palette and components -->
+  <script>
+    // Prevent FOUC for tabs
+    document.documentElement.classList.add('js');
+  </script>
+  
+</head>
+
+<body>
+  <header class="app-header">
+    <h1 class="brand">Café POS</h1>
+    <nav class="tabs" role="tablist">
+      <button class="tab is-active" role="tab" aria-selected="true" data-tab="menu">Menu</button>
+      <button class="tab" role="tab" aria-selected="false" data-tab="order">New Order</button>
+      <button class="tab" role="tab" aria-selected="false" data-tab="inventory">Inventory</button>
+      <button class="tab" role="tab" aria-selected="false" data-tab="kitchen">Kitchen</button>
+      <button class="tab" role="tab" aria-selected="false" data-tab="payments">Orders / Payment</button>
+    </nav>
+  </header>
+
+  <main class="main-container">
+    <!-- MENU MANAGEMENT -->
+    <section class="section tab-panel is-active" data-panel="menu" role="tabpanel">
+      <h2 class="text-center">Menu Management</h2>
+
+      <div class="menu-management">
+        <form class="card form" id="menuForm" autocomplete="off">
+          <h3>Add / Edit Item</h3>
+          <div class="form-grid">
+            <label>
+              <span>Name</span>
+              <input type="text" id="itemName" required placeholder="Cappuccino">
+            </label>
+            <label>
+              <span>Category</span>
+              <select id="itemCategory" required>
+                <option value="coffee">Coffee</option>
+                <option value="snacks">Snacks</option>
+                <option value="drinks">Drinks</option>
+              </select>
+            </label>
+            <label>
+              <span>Price</span>
+              <input type="number" id="itemPrice" min="0" step="0.01" required placeholder="3.50">
+            </label>
+            <label>
+              <span>Image URL (optional)</span>
+              <input type="url" id="itemImage" placeholder="https://...">
+            </label>
+            <label class="availability">
+              <input type="checkbox" id="itemAvailable" checked>
+              <span>Available</span>
+            </label>
+          </div>
+          <div class="actions">
+            <button type="submit" class="btn btn--primary" id="saveItemBtn">Save Item</button>
+            <button type="button" class="btn" id="resetFormBtn">Reset</button>
+            <button type="button" class="btn btn--danger" id="deleteItemBtn" disabled>Delete</button>
+          </div>
+          <input type="hidden" id="editingItemId" value="">
+        </form>
+
+        <aside class="card">
+          <h3>Items</h3>
+          <div class="filters">
+            <select id="filterCategory">
+              <option value="all">All</option>
+              <option value="coffee">Coffee</option>
+              <option value="snacks">Snacks</option>
+              <option value="drinks">Drinks</option>
+            </select>
+            <input type="search" id="searchItem" placeholder="Search by name">
+          </div>
+          <div id="menuList" class="products"></div>
+        </aside>
+      </div>
+    </section>
+
+    <!-- NEW ORDER -->
+    <section class="section tab-panel" data-panel="order" role="tabpanel" aria-hidden="true">
+      <h2 class="text-center">New Order</h2>
+
+      <div class="order-layout">
+        <section class="card">
+          <h3>Order Type</h3>
+          <div class="order-type">
+            <label><input type="radio" name="orderType" value="dinein" checked> Dine-in</label>
+            <label><input type="radio" name="orderType" value="takeaway"> Takeaway</label>
+            <label><input type="radio" name="orderType" value="delivery"> Delivery</label>
+          </div>
+          <div class="order-meta" id="orderMeta">
+            <label data-for="table"><span>Table #</span><input type="text" id="tableNumber" placeholder="e.g. 7"></label>
+            <label data-for="customer" hidden><span>Customer</span><input type="text" id="customerName" placeholder="Name"></label>
+            <label data-for="phone" hidden><span>Phone</span><input type="tel" id="customerPhone" placeholder="Phone"></label>
+            <label data-for="address" hidden><span>Address</span><input type="text" id="customerAddress" placeholder="Delivery address"></label>
+          </div>
+        </section>
+
+        <section class="card">
+          <h3>Browse Menu</h3>
+          <div class="filters">
+            <select id="browseCategory">
+              <option value="all">All</option>
+              <option value="coffee">Coffee</option>
+              <option value="snacks">Snacks</option>
+              <option value="drinks">Drinks</option>
+            </select>
+            <input type="search" id="browseSearch" placeholder="Find an item">
+          </div>
+          <div id="browseMenu" class="products"></div>
+        </section>
+
+        <aside class="card cart-card">
+          <h3>Cart</h3>
+          <div class="cart" id="cart"></div>
+          <div class="cart-footer">
+            <div class="totals">
+              <div>Subtotal: <strong id="subtotal">₹0.00</strong></div>
+              <div>Tax (7%): <strong id="tax">₹0.00</strong></div>
+              <div>Discount: <strong id="discount">-₹0.00</strong></div>
+              <div>Total: <strong id="total">₹0.00</strong></div>
+            </div>
+            <div class="promo">
+              <input type="text" id="promoCode" placeholder="Promo code">
+              <button class="btn btn--small" id="applyPromoBtn">Apply</button>
+            </div>
+          </div>
+          <div class="actions">
+            <button class="btn" id="clearCartBtn">Clear</button>
+            <button class="btn btn--primary" id="placeOrderBtn" disabled>Place Order</button>
+          </div>
+        </aside>
+      </div>
+    </section>
+
+    <!-- ORDERS / PAYMENTS -->
+    <section class="section tab-panel" data-panel="payments" role="tabpanel" aria-hidden="true">
+      <h2 class="text-center">Orders & Payment</h2>
+      <div class="card">
+        <div class="filters">
+          <label for="ordersFilter">Filter</label>
+          <select id="ordersFilter">
+            <option value="all">All</option>
+            <option value="awaiting">Awaiting Payment</option>
+            <option value="paid">Paid</option>
+            <option value="queued">Kitchen: Queued</option>
+            <option value="in_progress">Kitchen: In Progress</option>
+            <option value="ready">Kitchen: Ready</option>
+            <option value="completed">Kitchen: Completed</option>
+          </select>
+        </div>
+      </div>
+      <div class="orders">
+        <div id="ordersList" class="orders-list"></div>
+      </div>
+    </section>
+
+    <!-- INVENTORY -->
+    <section class="section tab-panel" data-panel="inventory" role="tabpanel" aria-hidden="true">
+      <h2 class="text-center">Inventory</h2>
+      <div class="card">
+        <div class="actions">
+          <button class="btn btn--small" id="syncFinishedGoodsBtn">Sync Finished Goods from Menu</button>
+        </div>
+        <div class="filters">
+          <select id="inventoryFilter">
+            <option value="all">All</option>
+            <option value="ingredient">Ingredients</option>
+            <option value="finished">Finished Goods</option>
+          </select>
+          <input type="search" id="inventorySearch" placeholder="Search inventory">
+        </div>
+        <div id="inventoryList" class="inventory-list"></div>
+      </div>
+    </section>
+    
+    <!-- KITCHEN BOARD -->
+    <section class="section tab-panel" data-panel="kitchen" role="tabpanel" aria-hidden="true">
+      <h2 class="text-center">Kitchen & Barista Board</h2>
+      <div class="kitchen-board">
+        <div class="lane">
+          <h3>In Progress</h3>
+          <div id="kitchenInProgress" class="lane-list"></div>
+        </div>
+        <div class="lane">
+          <h3>Ready for Serving</h3>
+          <div id="kitchenReady" class="lane-list"></div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="app-footer" role="contentinfo">
+    <p>Crafted by Poushali Chakraborty © 2025</p>
+  </footer>
+
+  <!-- Toast notifications -->
+  <div id="toast" class="toast" hidden aria-live="polite" aria-atomic="true"></div>
+
+  <!-- Payment Modal -->
+  <div class="modal" id="paymentModal" hidden aria-hidden="true" role="dialog" aria-modal="true">
+    <div class="modal__content">
+      <header class="modal__header">
+        <h3>Take Payment</h3>
+        <button class="btn btn--small" id="closePaymentModal">✕</button>
+      </header>
+      <section class="modal__body">
+        <div class="payment-methods">
+          <label><input type="radio" name="paymentMethod" value="cash" checked> cash</label>
+          <label><input type="radio" name="paymentMethod" value="card"> Card</label>
+          <label><input type="radio" name="paymentMethod" value="upi"> UPI</label>
+          <label><input type="radio" name="paymentMethod" value="wallet"> Wallet</label>
+        </div>
+        <div class="receipt-dest">
+          <label><input type="checkbox" id="emailReceipt"> Email receipt</label>
+          <input type="email" id="receiptEmail" placeholder="customer@email">
+        </div>
+        <div class="pay-total">Amount Due: <strong id="payAmount">₹0.00</strong></div>
+      </section>
+      <footer class="modal__footer">
+        <button class="btn" id="printReceiptBtn">Print</button>
+        <button class="btn btn--primary" id="confirmPaymentBtn">Mark as Paid</button>
+      </footer>
+    </div>
+  </div>
+
+  <!-- Receipt Window Template -->
+  <template id="receiptTemplate">
+    <div class="receipt">
+      <h2 class="text-center">Café Receipt</h2>
+      <div class="receipt__meta"></div>
+      <div class="receipt__items"></div>
+      <div class="receipt__totals"></div>
+      <p class="text-center">Thank you! ☕</p>
+    </div>
+  </template>
+
+  <script src="main.js"></script>
+</body>
+
+</html>
